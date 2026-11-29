@@ -9,7 +9,7 @@ import type {
   KanzenUploadAccountDocumentOptions,
   KanzenUploadFile,
 } from "../types.js";
-import { listAll, mimeTypeFromFilename } from "./utils.js";
+import { listAll, toTypedBlob } from "./utils.js";
 
 /** The largest page Kanzen serves on this route (50 by default) */
 const MAX_PAGE_SIZE = 100;
@@ -38,15 +38,7 @@ export async function uploadAccountDocument(
 
   const form = new FormData();
   for (const file of list) {
-    const type = mimeTypeFromFilename(file.filename);
-    let blob: Blob;
-    if (file.content instanceof Blob) {
-      // A Blob built without a type would go out as application/octet-stream
-      blob = file.content.type ? file.content : new Blob([file.content], { type });
-    } else {
-      blob = new Blob([new Uint8Array(file.content)], { type });
-    }
-    form.append("files", blob, file.filename);
+    form.append("files", toTypedBlob(file.content, file.filename), file.filename);
   }
   if (options.folder !== undefined) {
     form.append("folder", options.folder);

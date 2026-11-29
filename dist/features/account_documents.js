@@ -24,16 +24,7 @@ async function uploadAccountDocument(client, accountId, files, options = {}) {
     }
     const form = new FormData();
     for (const file of list) {
-        const type = (0, utils_js_1.mimeTypeFromFilename)(file.filename);
-        let blob;
-        if (file.content instanceof Blob) {
-            // A Blob built without a type would go out as application/octet-stream
-            blob = file.content.type ? file.content : new Blob([file.content], { type });
-        }
-        else {
-            blob = new Blob([new Uint8Array(file.content)], { type });
-        }
-        form.append("files", blob, file.filename);
+        form.append("files", (0, utils_js_1.toTypedBlob)(file.content, file.filename), file.filename);
     }
     if (options.folder !== undefined) {
         form.append("folder", options.folder);

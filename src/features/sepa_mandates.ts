@@ -5,7 +5,7 @@ import type {
   KanzenUpdateSepaMandatePayload,
   KanzenSignedUrl,
 } from "../types.js";
-import { mimeTypeFromFilename } from "./utils.js";
+import { toTypedBlob } from "./utils.js";
 
 /**
  * List the SEPA mandates of an account
@@ -58,17 +58,8 @@ export async function uploadSignedSepaMandate(
   filename: string,
   externalActor?: string,
 ): Promise<KanzenSepaMandate> {
-  const type = mimeTypeFromFilename(filename);
-  let blob: Blob;
-  if (file instanceof Blob) {
-    // A Blob built without a type would go out as application/octet-stream
-    blob = file.type ? file : new Blob([file], { type });
-  } else {
-    blob = new Blob([new Uint8Array(file)], { type });
-  }
-
   const form = new FormData();
-  form.append("file", blob, filename);
+  form.append("file", toTypedBlob(file, filename), filename);
   if (externalActor !== undefined) {
     form.append("externalActor", externalActor);
   }

@@ -315,7 +315,7 @@ export interface KanzenUploadFile {
 export interface KanzenUploadAccountDocumentOptions {
     /**
      * A folder inside the API key's area of the account, created on first use: a path relative to
-     * the area, 1 to 10 names separated by "/" (`"Portail RFA"`, `"2026/CR"`). No leading "/", no
+     * the area, 1 to 10 names separated by "/" (`"2026"`, `"2026/CR"`). No leading "/", no
      * backslash, no "." or ".." name, no control character: Kanzen refuses those with a 422.
      */
     folder?: string;

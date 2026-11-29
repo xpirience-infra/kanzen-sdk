@@ -34,17 +34,8 @@ async function getSepaMandatePdfUrl(client, mandateId) {
  * Upload the signed copy of a mandate (PDF, PNG or JPEG)
  */
 async function uploadSignedSepaMandate(client, mandateId, file, filename, externalActor) {
-    const type = (0, utils_js_1.mimeTypeFromFilename)(filename);
-    let blob;
-    if (file instanceof Blob) {
-        // A Blob built without a type would go out as application/octet-stream
-        blob = file.type ? file : new Blob([file], { type });
-    }
-    else {
-        blob = new Blob([new Uint8Array(file)], { type });
-    }
     const form = new FormData();
-    form.append("file", blob, filename);
+    form.append("file", (0, utils_js_1.toTypedBlob)(file, filename), filename);
     if (externalActor !== undefined) {
         form.append("externalActor", externalActor);
     }

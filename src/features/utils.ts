@@ -33,6 +33,19 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 };
 
 /**
+ * A file to send as multipart: a Buffer, or a Blob without a type, gets the MIME type of its
+ * file name (a Blob built without a type would go out as application/octet-stream). A Blob
+ * that has a type is kept as it is.
+ */
+export function toTypedBlob(content: Buffer | Blob, filename: string): Blob {
+  if (content instanceof Blob && content.type) return content;
+  const type = mimeTypeFromFilename(filename);
+  return content instanceof Blob
+    ? new Blob([content], { type })
+    : new Blob([new Uint8Array(content)], { type });
+}
+
+/**
  * The MIME type of a file from its extension (case ignored), `application/octet-stream` when unknown.
  */
 export function mimeTypeFromFilename(filename: string): string {
