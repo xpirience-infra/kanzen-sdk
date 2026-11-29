@@ -5,18 +5,7 @@ import type {
   KanzenUpdateSepaMandatePayload,
   KanzenSignedUrl,
 } from "../types.js";
-
-const MIME_BY_EXTENSION: Record<string, string> = {
-  pdf: "application/pdf",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-};
-
-function mimeTypeFromFilename(filename: string): string {
-  const extension = filename.split(".").pop()?.toLowerCase() ?? "";
-  return MIME_BY_EXTENSION[extension] ?? "application/octet-stream";
-}
+import { toTypedBlob } from "./utils.js";
 
 /**
  * List the SEPA mandates of an account
@@ -69,13 +58,8 @@ export async function uploadSignedSepaMandate(
   filename: string,
   externalActor?: string,
 ): Promise<KanzenSepaMandate> {
-  const blob =
-    file instanceof Blob
-      ? file
-      : new Blob([new Uint8Array(file)], { type: mimeTypeFromFilename(filename) });
-
   const form = new FormData();
-  form.append("file", blob, filename);
+  form.append("file", toTypedBlob(file, filename), filename);
   if (externalActor !== undefined) {
     form.append("externalActor", externalActor);
   }

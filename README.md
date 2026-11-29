@@ -391,6 +391,53 @@ Errors, in the body of a `Kanzen API Error (422)`:
 
 ---
 
+## Outbound API — Account documents
+
+Each API key has its own area in the document folder (GED) of an account (client, group or site): `account_<id>/Applications/<tenant id>/<key folder>/`. The key folder comes from the key's name (`Portail RFA` gives `portail-rfa`) and never changes. A key reads and writes only inside its area: the rest of the account folder (SEPA mandates, invoices, projects, other keys' areas, other tenants' areas) answers 404, like an unknown file.
+
+Only an API key may call these routes (a session user or a portal contact gets 403). Reading needs `account.get` on the account. Writing also needs the `account-document.manage` permission: an admin gives it to the role of the key's user.
+
+```ts
+// Upload one or more files (Buffer or Blob) to the area, or to a folder inside it, created on first use
+const documents = await kanzen.uploadAccountDocument(
+  account.id,
+  [
+    { content: pdfBuffer, filename: 'CR stratégique.pdf' },
+    { content: csvBuffer, filename: 'liste.csv' },
+  ],
+  { folder: '2026', timeoutMs: 120_000 },
+)
+// documents: [{ id, name, folderId, folderName: '2026', createdAt, size }, ...]
+
+// One page of the area (every level, newest first), or of one folder inside it
+const { data, meta } = await kanzen.listAccountDocuments(account.id, { page: 1, limit: 100 })
+// meta: { total, perPage, currentPage, lastPage }
+
+// Every page, as one array
+const all = await kanzen.listAllAccountDocuments(account.id, { folder: '2026' })
+
+// A download link valid 10 minutes, saved under the file's name: ask again, never store it
+const { url, name, expiresAt } = await kanzen.getAccountDocumentUrl(account.id, documents[0].id)
+```
+
+`folder` is a path relative to the key's area: 1 to 10 names separated by `/`, each 1 to 100 characters. A leading `/`, an empty name (`a//b`, `a/`), a `.` or `..` name, a `\`, a control character or NUL is a 422.
+
+Accepted types: `pdf`, `png`, `jpg`, `jpeg`, `doc`, `docx`, `xls`, `xlsx`, `ppt`, `pptx`, `odt`, `ods`, `csv`, `txt` (any case). At most 10 files per upload, 20 MB in total per request. The SDK sends each file with the MIME type of its extension (also for a `Blob` without a type). Kanzen checks the first bytes of `pdf`, `png`, `jpg`/`jpeg` and the zip formats: content that does not match the extension is a 422.
+
+Large files: like every request, an upload stops after `timeoutMs` (30000 ms by default) and throws a `KanzenApiError` with `code: 'TIMEOUT'`. Give a slow upload more time with `timeoutMs` (or your own `signal`) in its options, without changing the client timeout. After a timeout the file may still have been stored: check with `listAllAccountDocuments` (it reads every page) before you send it again.
+
+Calling `uploadAccountDocument` with an empty list throws a `KanzenApiError` with `status: null` and `code: 'NO_FILE'`, without any request.
+
+| Status | Meaning |
+|--------|---------|
+| `422` | Type not accepted, no file, more than 10 files, a file over 20 MB, a bad `folder` path, a bad `page` or `limit` (`limit` over 100), or file content that does not match its extension |
+| `413` | Request over 20 MB |
+| `403` | The caller is a session user or a portal contact (API key only), has no `account.get` on the account, or has no `account-document.manage` (upload) |
+| `404` | `code: 'E_ACCOUNT_DOCUMENT_NOT_FOUND'` in the body: unknown account, the tenant's own company, unknown document, a folder id, or a document outside the key's area |
+| `404` | No such `code`: a Kanzen without these routes |
+
+---
+
 ## Outbound API — Projects
 
 Create projects with milestones and look up the reference data they need. The list methods read every page and return a plain array.
@@ -426,7 +473,7 @@ Every request stops after `timeoutMs` (30000 ms by default). The client throws a
 ```ts
 class KanzenApiError extends Error {
   readonly status: number | null      // HTTP status, null when no response came back
-  readonly code?: 'TIMEOUT' | 'NETWORK'
+  readonly code?: 'TIMEOUT' | 'NETWORK' | 'NO_FILE'
   readonly body?: unknown             // parsed JSON, or the raw text
 }
 ```
@@ -529,6 +576,13 @@ if (!isValid) {
 | `KanzenCreateSepaSigningRequestPayload` | `{ contactId, mandateIds }` |
 | `KanzenListSepaSigningRequestsFilter` | `{ accountId?, mandateId?, status? }` |
 | `KanzenSignedUrl` | `{ url }` short-lived download URL |
+| `KanzenUploadFile` | `{ content: Buffer \| Blob, filename }` file to upload |
+| `KanzenUploadAccountDocumentOptions` | `{ folder?, timeoutMs?, signal? }` folder in the key's area, per-upload timeout or signal |
+| `KanzenListAccountDocumentsOptions` | `{ folder?, page?, limit? }` one page of the key's area |
+| `KanzenListAllAccountDocumentsOptions` | `{ folder? }` folder to list, every page |
+| `KanzenAccountDocumentsPage` | `{ data, meta: { total, perPage, currentPage, lastPage } }` |
+| `KanzenAccountDocument` | `{ id, name, folderId, folderName, createdAt, size? }` file of the key's area (`size` on upload only) |
+| `KanzenAccountDocumentUrl` | `{ url, name, expiresAt }` 10-minute download link |
 | `KanzenOAuthConfigOptions` | OAuth helper configuration |
 | `KanzenDebugLevel` | `'none' \| 'info' \| 'verbose' \| 'trace'` |
 

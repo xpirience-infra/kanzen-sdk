@@ -7,33 +7,7 @@ import type {
   KanzenCreateProjectPayload,
   KanzenUpdateProjectPayload,
 } from "../types.js";
-import { unwrapList } from "./utils.js";
-
-const PAGE_SIZE = 100;
-
-type Page<T> = T[] | { data: T[]; meta?: { lastPage?: number } };
-
-/**
- * Kanzen paginates its lists (25 by default): read every page and return one array.
- */
-async function listAll<T>(
-  client: KanzenClient,
-  path: string,
-  filter: { value?: string } = {},
-): Promise<T[]> {
-  const items: T[] = [];
-  let page = 1;
-  let lastPage = 1;
-  do {
-    const params = new URLSearchParams({ $page: String(page), $limit: String(PAGE_SIZE) });
-    if (filter.value !== undefined) params.set("value", filter.value);
-    const response = await client.request<Page<T>>(`${path}?${params.toString()}`);
-    items.push(...unwrapList(response));
-    lastPage = Array.isArray(response) ? 1 : (response.meta?.lastPage ?? 1);
-    page += 1;
-  } while (page <= lastPage);
-  return items;
-}
+import { listAll } from "./utils.js";
 
 /**
  * List the payment methods, optionally filtered by value
@@ -42,7 +16,7 @@ export async function listPaymentMethods(
   client: KanzenClient,
   filter?: { value?: string },
 ): Promise<KanzenPaymentMethod[]> {
-  return listAll<KanzenPaymentMethod>(client, "/payment-methods", filter);
+  return listAll<KanzenPaymentMethod>(client, "/payment-methods", { query: { value: filter?.value } });
 }
 
 /**
@@ -52,7 +26,7 @@ export async function listProjectStatuses(
   client: KanzenClient,
   filter?: { value?: string },
 ): Promise<KanzenProjectStatus[]> {
-  return listAll<KanzenProjectStatus>(client, "/project-statuses", filter);
+  return listAll<KanzenProjectStatus>(client, "/project-statuses", { query: { value: filter?.value } });
 }
 
 /**

@@ -19,6 +19,12 @@ import {
   cancelSepaSigningRequest,
 } from "./features/sepa_signing_requests.js";
 import {
+  uploadAccountDocument,
+  listAccountDocuments,
+  listAllAccountDocuments,
+  getAccountDocumentUrl,
+} from "./features/account_documents.js";
+import {
   listPaymentMethods,
   listProjectStatuses,
   listProjectInvoicingTypes,
@@ -52,6 +58,13 @@ import type {
   KanzenCreateSepaSigningRequestPayload,
   KanzenListSepaSigningRequestsFilter,
   KanzenSignedUrl,
+  KanzenUploadFile,
+  KanzenUploadAccountDocumentOptions,
+  KanzenListAccountDocumentsOptions,
+  KanzenListAllAccountDocumentsOptions,
+  KanzenAccountDocumentsPage,
+  KanzenAccountDocument,
+  KanzenAccountDocumentUrl,
   KanzenPaymentMethod,
   KanzenProjectStatus,
   KanzenProjectInvoicingType,
@@ -138,8 +151,9 @@ export class KanzenClient {
     url: string,
     init: RequestInit,
     label: string,
+    timeoutMsOverride?: number,
   ): Promise<Response> {
-    const timeoutMs = this.options.timeoutMs ?? 30000;
+    const timeoutMs = timeoutMsOverride ?? this.options.timeoutMs ?? 30000;
     const timeoutSignal = AbortSignal.timeout(timeoutMs);
     const signal = init.signal
       ? AbortSignal.any([init.signal, timeoutSignal])
@@ -164,13 +178,15 @@ export class KanzenClient {
   }
 
   /**
-   * Helper to make authenticated HTTP requests to Kanzen API
+   * Helper to make authenticated HTTP requests to Kanzen API.
+   * `timeoutMs` replaces the client timeout for this request only.
    * @internal
    */
   async request<T>(
     path: string,
-    options: RequestInit = {},
+    requestOptions: RequestInit & { timeoutMs?: number } = {},
   ): Promise<T> {
+    const { timeoutMs, ...options } = requestOptions;
     const url = `${this.apiUrl}${path}`;
     // For FormData bodies, fetch sets multipart/form-data with the boundary itself.
     const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
@@ -192,6 +208,7 @@ export class KanzenClient {
       url,
       { ...options, headers },
       `${method} ${path}`,
+      timeoutMs,
     );
 
     this.log("info", `Response status: ${response.status}`);
@@ -386,6 +403,50 @@ export class KanzenClient {
     accountId: string,
   ): Promise<KanzenSepaMandate> {
     return removeSepaMandateCoveredAccount(this, mandateId, accountId);
+  }
+
+  /**
+   * Upload one or more files to the API key's area of an account
+   * (`account_<id>/Applications/<tenant>/<key folder>/`), or to `options.folder`, a path inside
+   * that area created on first use. Needs the `account-document.manage` permission.
+   * `options.timeoutMs` / `options.signal` apply to this upload only.
+   */
+  async uploadAccountDocument(
+    accountId: string,
+    files: KanzenUploadFile | KanzenUploadFile[],
+    options?: KanzenUploadAccountDocumentOptions,
+  ): Promise<KanzenAccountDocument[]> {
+    return uploadAccountDocument(this, accountId, files, options);
+  }
+
+  /**
+   * One page (`page`, `limit`: 50 by default, at most 100) of the files of the API key's area of
+   * an account, newest first, or of `options.folder` inside it. `listAllAccountDocuments` reads
+   * every page.
+   */
+  async listAccountDocuments(
+    accountId: string,
+    options?: KanzenListAccountDocumentsOptions,
+  ): Promise<KanzenAccountDocumentsPage> {
+    return listAccountDocuments(this, accountId, options);
+  }
+
+  /**
+   * Every file of the API key's area of an account (or of `options.folder` inside it),
+   * newest first, all pages read
+   */
+  async listAllAccountDocuments(
+    accountId: string,
+    options?: KanzenListAllAccountDocumentsOptions,
+  ): Promise<KanzenAccountDocument[]> {
+    return listAllAccountDocuments(this, accountId, options);
+  }
+
+  /**
+   * Get a short-lived (10 minutes) download link of a document of the API key's area of an account
+   */
+  async getAccountDocumentUrl(accountId: string, documentId: string): Promise<KanzenAccountDocumentUrl> {
+    return getAccountDocumentUrl(this, accountId, documentId);
   }
 
   /**

@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `yarn build` — compile `src/` to `dist/` with `tsc`. This is also the only type check.
 - `yarn release` — runs `bin/release.js`: `changelogen --bump` (bumps the version and updates `CHANGELOG.md` from conventional commits), then commits `chore(release): vX.Y.Z`, tags, and pushes with `--follow-tags`. The pushed `v*` tag triggers `.github/workflows/publish.yml`, which builds and runs `npm publish`.
-- No test suite, linter or formatter is configured.
+- `yarn test` — builds, then runs `tests/*.test.mjs` with `node:test` against `dist/` and a mocked `fetch` (no network). No linter or formatter is configured.
 
 Node version: `.nvmrc` pins 22.20.0. CI uses Node 20. The package manager is Yarn 1.
 

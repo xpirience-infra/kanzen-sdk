@@ -1,0 +1,71 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.uploadAccountDocument = uploadAccountDocument;
+exports.listAccountDocuments = listAccountDocuments;
+exports.listAllAccountDocuments = listAllAccountDocuments;
+exports.getAccountDocumentUrl = getAccountDocumentUrl;
+const errors_js_1 = require("../errors.js");
+const utils_js_1 = require("./utils.js");
+/** The largest page Kanzen serves on this route (50 by default) */
+const MAX_PAGE_SIZE = 100;
+const documentsPath = (accountId) => `/accounts/${encodeURIComponent(accountId)}/documents`;
+/**
+ * Upload one or more files to the API key's area of an account
+ * (`account_<id>/Applications/<tenant>/<key folder>/`), or to `options.folder` inside it.
+ * Kanzen answers 201 with the created documents, as a bare array.
+ */
+async function uploadAccountDocument(client, accountId, files, options = {}) {
+    const list = Array.isArray(files) ? files : [files];
+    if (list.length === 0) {
+        throw new errors_js_1.KanzenApiError("uploadAccountDocument needs at least one file", {
+            status: null,
+            code: "NO_FILE",
+        });
+    }
+    const form = new FormData();
+    for (const file of list) {
+        form.append("files", (0, utils_js_1.toTypedBlob)(file.content, file.filename), file.filename);
+    }
+    if (options.folder !== undefined) {
+        form.append("folder", options.folder);
+    }
+    return client.request(documentsPath(accountId), {
+        method: "POST",
+        body: form,
+        signal: options.signal,
+        timeoutMs: options.timeoutMs,
+    });
+}
+/**
+ * One page of the files of the API key's area of an account (every level), newest first,
+ * or of `options.folder` inside it. An area never written gives an empty page.
+ */
+async function listAccountDocuments(client, accountId, options = {}) {
+    const params = new URLSearchParams();
+    if (options.folder !== undefined)
+        params.set("folder", options.folder);
+    if (options.page !== undefined)
+        params.set("page", String(options.page));
+    if (options.limit !== undefined)
+        params.set("limit", String(options.limit));
+    const query = params.toString();
+    return client.request(`${documentsPath(accountId)}${query ? `?${query}` : ""}`);
+}
+/**
+ * Every file of the API key's area of an account (or of `options.folder` inside it),
+ * newest first: reads every page and returns one array.
+ */
+async function listAllAccountDocuments(client, accountId, options = {}) {
+    return (0, utils_js_1.listAll)(client, documentsPath(accountId), {
+        query: { folder: options.folder },
+        pageSize: MAX_PAGE_SIZE,
+        pageParams: { page: "page", limit: "limit" },
+    });
+}
+/**
+ * A short-lived (10 minutes) download link of a document of the API key's area of an account.
+ * The file downloads under its name; ask again rather than store the link.
+ */
+async function getAccountDocumentUrl(client, accountId, documentId) {
+    return client.request(`${documentsPath(accountId)}/${encodeURIComponent(documentId)}/url`);
+}

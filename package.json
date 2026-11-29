@@ -12,6 +12,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "test": "tsc && node --test \"tests/**/*.test.mjs\"",
     "prepare": "npm run build",
     "release": "node ./bin/release.js"
   },
