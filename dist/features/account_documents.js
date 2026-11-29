@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.uploadAccountDocument = uploadAccountDocument;
 exports.listAccountDocuments = listAccountDocuments;
 exports.listAllAccountDocuments = listAllAccountDocuments;
-exports.getDocumentUrl = getDocumentUrl;
+exports.getAccountDocumentUrl = getAccountDocumentUrl;
 const errors_js_1 = require("../errors.js");
 const utils_js_1 = require("./utils.js");
 /** The largest page Kanzen serves on this route (50 by default) */
@@ -65,25 +65,16 @@ async function listAccountDocuments(client, accountId, options = {}) {
  * newest first: reads every page and returns one array.
  */
 async function listAllAccountDocuments(client, accountId, options = {}) {
-    const items = [];
-    let page = 1;
-    let lastPage = 1;
-    do {
-        const response = await listAccountDocuments(client, accountId, {
-            folder: options.folder,
-            page,
-            limit: MAX_PAGE_SIZE,
-        });
-        items.push(...response.data);
-        lastPage = response.meta.lastPage;
-        page += 1;
-    } while (page <= lastPage);
-    return items;
+    return (0, utils_js_1.listAll)(client, documentsPath(accountId), {
+        query: { folder: options.folder },
+        pageSize: MAX_PAGE_SIZE,
+        pageParams: { page: "page", limit: "limit" },
+    });
 }
 /**
  * A short-lived (10 minutes) download link of a document of the API key's area of an account.
  * The file downloads under its name; ask again rather than store the link.
  */
-async function getDocumentUrl(client, accountId, documentId) {
+async function getAccountDocumentUrl(client, accountId, documentId) {
     return client.request(`${documentsPath(accountId)}/${encodeURIComponent(documentId)}/url`);
 }

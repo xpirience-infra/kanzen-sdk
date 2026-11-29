@@ -3,13 +3,13 @@ import { KanzenApiError } from "../errors.js";
 import type {
   KanzenAccountDocument,
   KanzenAccountDocumentsPage,
-  KanzenDocumentUrl,
+  KanzenAccountDocumentUrl,
   KanzenListAccountDocumentsOptions,
   KanzenListAllAccountDocumentsOptions,
   KanzenUploadAccountDocumentOptions,
   KanzenUploadFile,
 } from "../types.js";
-import { mimeTypeFromFilename } from "./utils.js";
+import { listAll, mimeTypeFromFilename } from "./utils.js";
 
 /** The largest page Kanzen serves on this route (50 by default) */
 const MAX_PAGE_SIZE = 100;
@@ -89,32 +89,23 @@ export async function listAllAccountDocuments(
   accountId: string,
   options: KanzenListAllAccountDocumentsOptions = {},
 ): Promise<KanzenAccountDocument[]> {
-  const items: KanzenAccountDocument[] = [];
-  let page = 1;
-  let lastPage = 1;
-  do {
-    const response = await listAccountDocuments(client, accountId, {
-      folder: options.folder,
-      page,
-      limit: MAX_PAGE_SIZE,
-    });
-    items.push(...response.data);
-    lastPage = response.meta.lastPage;
-    page += 1;
-  } while (page <= lastPage);
-  return items;
+  return listAll<KanzenAccountDocument>(client, documentsPath(accountId), {
+    query: { folder: options.folder },
+    pageSize: MAX_PAGE_SIZE,
+    pageParams: { page: "page", limit: "limit" },
+  });
 }
 
 /**
  * A short-lived (10 minutes) download link of a document of the API key's area of an account.
  * The file downloads under its name; ask again rather than store the link.
  */
-export async function getDocumentUrl(
+export async function getAccountDocumentUrl(
   client: KanzenClient,
   accountId: string,
   documentId: string,
-): Promise<KanzenDocumentUrl> {
-  return client.request<KanzenDocumentUrl>(
+): Promise<KanzenAccountDocumentUrl> {
+  return client.request<KanzenAccountDocumentUrl>(
     `${documentsPath(accountId)}/${encodeURIComponent(documentId)}/url`,
   );
 }

@@ -1,5 +1,5 @@
 import type { KanzenClient } from "../client.js";
-import type { KanzenAccountDocument, KanzenAccountDocumentsPage, KanzenDocumentUrl, KanzenListAccountDocumentsOptions, KanzenListAllAccountDocumentsOptions, KanzenUploadAccountDocumentOptions, KanzenUploadFile } from "../types.js";
+import type { KanzenAccountDocument, KanzenAccountDocumentsPage, KanzenAccountDocumentUrl, KanzenListAccountDocumentsOptions, KanzenListAllAccountDocumentsOptions, KanzenUploadAccountDocumentOptions, KanzenUploadFile } from "../types.js";
 /**
  * Upload one or more files to the API key's area of an account
  * (`account_<id>/Applications/<tenant>/<key folder>/`), or to `options.folder` inside it.
@@ -20,4 +20,4 @@ export declare function listAllAccountDocuments(client: KanzenClient, accountId:
  * A short-lived (10 minutes) download link of a document of the API key's area of an account.
  * The file downloads under its name; ask again rather than store the link.
  */
-export declare function getDocumentUrl(client: KanzenClient, accountId: string, documentId: string): Promise<KanzenDocumentUrl>;
+export declare function getAccountDocumentUrl(client: KanzenClient, accountId: string, documentId: string): Promise<KanzenAccountDocumentUrl>;

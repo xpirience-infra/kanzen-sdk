@@ -22,7 +22,7 @@ import {
   uploadAccountDocument,
   listAccountDocuments,
   listAllAccountDocuments,
-  getDocumentUrl,
+  getAccountDocumentUrl,
 } from "./features/account_documents.js";
 import {
   listPaymentMethods,
@@ -64,7 +64,7 @@ import type {
   KanzenListAllAccountDocumentsOptions,
   KanzenAccountDocumentsPage,
   KanzenAccountDocument,
-  KanzenDocumentUrl,
+  KanzenAccountDocumentUrl,
   KanzenPaymentMethod,
   KanzenProjectStatus,
   KanzenProjectInvoicingType,
@@ -445,8 +445,8 @@ export class KanzenClient {
   /**
    * Get a short-lived (10 minutes) download link of a document of the API key's area of an account
    */
-  async getDocumentUrl(accountId: string, documentId: string): Promise<KanzenDocumentUrl> {
-    return getDocumentUrl(this, accountId, documentId);
+  async getAccountDocumentUrl(accountId: string, documentId: string): Promise<KanzenAccountDocumentUrl> {
+    return getAccountDocumentUrl(this, accountId, documentId);
   }
 
   /**

@@ -58,10 +58,14 @@ export async function uploadSignedSepaMandate(
   filename: string,
   externalActor?: string,
 ): Promise<KanzenSepaMandate> {
-  const blob =
-    file instanceof Blob
-      ? file
-      : new Blob([new Uint8Array(file)], { type: mimeTypeFromFilename(filename) });
+  const type = mimeTypeFromFilename(filename);
+  let blob: Blob;
+  if (file instanceof Blob) {
+    // A Blob built without a type would go out as application/octet-stream
+    blob = file.type ? file : new Blob([file], { type });
+  } else {
+    blob = new Blob([new Uint8Array(file)], { type });
+  }
 
   const form = new FormData();
   form.append("file", blob, filename);

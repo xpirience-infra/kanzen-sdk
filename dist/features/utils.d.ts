@@ -1,3 +1,4 @@
+import type { KanzenClient } from "../client.js";
 /**
  * Strips the trailing slash from an API URL if present.
  */
@@ -13,3 +14,16 @@ export declare function unwrapList<T>(response: T[] | {
  * The MIME type of a file from its extension (case ignored), `application/octet-stream` when unknown.
  */
 export declare function mimeTypeFromFilename(filename: string): string;
+/**
+ * Kanzen paginates its lists: read every page of `path` and return one array.
+ * `query` is added to every page; `pageParams` names the page and size parameters of the route
+ * (`$page` / `$limit` on most lists). A bare array, or a page without `meta.lastPage`, is one page.
+ */
+export declare function listAll<T>(client: KanzenClient, path: string, options?: {
+    query?: Record<string, string | undefined>;
+    pageSize?: number;
+    pageParams?: {
+        page: string;
+        limit: string;
+    };
+}): Promise<T[]>;

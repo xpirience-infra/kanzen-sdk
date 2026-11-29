@@ -421,7 +421,7 @@ export interface KanzenAccountDocument {
 }
 
 /** A short-lived download link of a document (10 minutes): never store it, ask again */
-export interface KanzenDocumentUrl {
+export interface KanzenAccountDocumentUrl {
   url: string
   name: string
   expiresAt: string

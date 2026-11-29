@@ -405,7 +405,7 @@ const documents = await kanzen.uploadAccountDocument(
     { content: pdfBuffer, filename: 'CR stratégique.pdf' },
     { content: csvBuffer, filename: 'liste.csv' },
   ],
-  { folder: 'Portail RFA/2026', timeoutMs: 120_000 },
+  { folder: '2026', timeoutMs: 120_000 },
 )
 // documents: [{ id, name, folderId, folderName: '2026', createdAt, size }, ...]
 
@@ -414,10 +414,10 @@ const { data, meta } = await kanzen.listAccountDocuments(account.id, { page: 1, 
 // meta: { total, perPage, currentPage, lastPage }
 
 // Every page, as one array
-const all = await kanzen.listAllAccountDocuments(account.id, { folder: 'Portail RFA' })
+const all = await kanzen.listAllAccountDocuments(account.id, { folder: '2026' })
 
 // A download link valid 10 minutes, saved under the file's name: ask again, never store it
-const { url, name, expiresAt } = await kanzen.getDocumentUrl(account.id, documents[0].id)
+const { url, name, expiresAt } = await kanzen.getAccountDocumentUrl(account.id, documents[0].id)
 ```
 
 `folder` is a path relative to the key's area: 1 to 10 names separated by `/`, each 1 to 100 characters. A leading `/`, an empty name (`a//b`, `a/`), a `.` or `..` name, a `\`, a control character or NUL is a 422.
@@ -435,15 +435,6 @@ Calling `uploadAccountDocument` with an empty list throws a `KanzenApiError` wit
 | `403` | The caller is a session user or a portal contact (API key only), has no `account.get` on the account, or has no `account-document.manage` (upload) |
 | `404` | `code: 'E_ACCOUNT_DOCUMENT_NOT_FOUND'` in the body: unknown account, the tenant's own company, unknown document, a folder id, or a document outside the key's area |
 | `404` | No such `code`: a Kanzen without these routes |
-
---------|-------------|---------|
-| `422` | `E_VALIDATION_ERROR` (`errors` lists the fields) | Type not accepted, no file, more than 10 files, a file over 20 MB, a bad `folder` path, a bad `page` or `limit` (`limit` over 100) |
-| `422` | none (`message` names the files) | File content that does not match its extension |
-| `413` | `E_REQUEST_ENTITY_TOO_LARGE` | Request over 20 MB |
-| `403` | none | The caller is a session user or a portal contact (API key only) |
-| `403` | `E_AUTHORIZATION_FAILURE` | No `account.get` on the account, or no `account-document.manage` (upload) |
-| `404` | `E_ACCOUNT_DOCUMENT_NOT_FOUND` | Unknown account, the tenant's own company, an unknown document, a folder id, or a document outside the key's area |
-| `404` | none | A Kanzen without these routes |
 
 ---
 
@@ -591,7 +582,7 @@ if (!isValid) {
 | `KanzenListAllAccountDocumentsOptions` | `{ folder? }` folder to list, every page |
 | `KanzenAccountDocumentsPage` | `{ data, meta: { total, perPage, currentPage, lastPage } }` |
 | `KanzenAccountDocument` | `{ id, name, folderId, folderName, createdAt, size? }` file of the key's area (`size` on upload only) |
-| `KanzenDocumentUrl` | `{ url, name, expiresAt }` 10-minute download link |
+| `KanzenAccountDocumentUrl` | `{ url, name, expiresAt }` 10-minute download link |
 | `KanzenOAuthConfigOptions` | OAuth helper configuration |
 | `KanzenDebugLevel` | `'none' \| 'info' \| 'verbose' \| 'trace'` |
 

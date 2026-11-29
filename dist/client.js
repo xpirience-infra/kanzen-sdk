@@ -296,8 +296,8 @@ class KanzenClient {
     /**
      * Get a short-lived (10 minutes) download link of a document of the API key's area of an account
      */
-    async getDocumentUrl(accountId, documentId) {
-        return (0, account_documents_js_1.getDocumentUrl)(this, accountId, documentId);
+    async getAccountDocumentUrl(accountId, documentId) {
+        return (0, account_documents_js_1.getAccountDocumentUrl)(this, accountId, documentId);
     }
     /**
      * Send one or more mandates to a contact for signature.

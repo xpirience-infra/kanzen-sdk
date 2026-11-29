@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { getBetterAuthProviderConfig, getNextAuthProviderConfig } from "./features/auth.js";
-import type { KanzenClientOptions, KanzenAccountPayload, KanzenAccountResponse, KanzenLockPayload, KanzenLockResponse, KanzenContactPayload, KanzenContactResponse, KanzenSepaMandate, KanzenCreateSepaMandatePayload, KanzenUpdateSepaMandatePayload, KanzenSepaSigningRequest, KanzenCreateSepaSigningRequestPayload, KanzenListSepaSigningRequestsFilter, KanzenSignedUrl, KanzenUploadFile, KanzenUploadAccountDocumentOptions, KanzenListAccountDocumentsOptions, KanzenListAllAccountDocumentsOptions, KanzenAccountDocumentsPage, KanzenAccountDocument, KanzenDocumentUrl, KanzenPaymentMethod, KanzenProjectStatus, KanzenProjectInvoicingType, KanzenProject, KanzenCreateProjectPayload, KanzenUpdateProjectPayload } from "./types.js";
+import type { KanzenClientOptions, KanzenAccountPayload, KanzenAccountResponse, KanzenLockPayload, KanzenLockResponse, KanzenContactPayload, KanzenContactResponse, KanzenSepaMandate, KanzenCreateSepaMandatePayload, KanzenUpdateSepaMandatePayload, KanzenSepaSigningRequest, KanzenCreateSepaSigningRequestPayload, KanzenListSepaSigningRequestsFilter, KanzenSignedUrl, KanzenUploadFile, KanzenUploadAccountDocumentOptions, KanzenListAccountDocumentsOptions, KanzenListAllAccountDocumentsOptions, KanzenAccountDocumentsPage, KanzenAccountDocument, KanzenAccountDocumentUrl, KanzenPaymentMethod, KanzenProjectStatus, KanzenProjectInvoicingType, KanzenProject, KanzenCreateProjectPayload, KanzenUpdateProjectPayload } from "./types.js";
 export { getBetterAuthProviderConfig, getNextAuthProviderConfig };
 export declare class KanzenClient {
     private apiUrl;
@@ -147,7 +147,7 @@ export declare class KanzenClient {
     /**
      * Get a short-lived (10 minutes) download link of a document of the API key's area of an account
      */
-    getDocumentUrl(accountId: string, documentId: string): Promise<KanzenDocumentUrl>;
+    getAccountDocumentUrl(accountId: string, documentId: string): Promise<KanzenAccountDocumentUrl>;
     /**
      * Send one or more mandates to a contact for signature.
      * The contact gets one e-mail link to a Kanzen-hosted signing page.
