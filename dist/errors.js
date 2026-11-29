@@ -4,7 +4,8 @@ exports.KanzenApiError = void 0;
 exports.parseErrorBody = parseErrorBody;
 /**
  * Error thrown by the client for every non-2xx response and every network failure.
- * `status` is the HTTP status, or null when no response came back (`code` says why).
+ * `status` is the HTTP status, or null when no response came back (`code` says why):
+ * `TIMEOUT`, `NETWORK`, or `NO_FILE` (an upload called without any file, nothing sent).
  */
 class KanzenApiError extends Error {
     status;

@@ -79,8 +79,8 @@ class KanzenClient {
      * signal if any. A timeout or a network failure throws a KanzenApiError.
      * @internal
      */
-    async fetchWithTimeout(url, init, label) {
-        const timeoutMs = this.options.timeoutMs ?? 30000;
+    async fetchWithTimeout(url, init, label, timeoutMsOverride) {
+        const timeoutMs = timeoutMsOverride ?? this.options.timeoutMs ?? 30000;
         const timeoutSignal = AbortSignal.timeout(timeoutMs);
         const signal = init.signal
             ? AbortSignal.any([init.signal, timeoutSignal])
@@ -106,10 +106,12 @@ class KanzenClient {
         }
     }
     /**
-     * Helper to make authenticated HTTP requests to Kanzen API
+     * Helper to make authenticated HTTP requests to Kanzen API.
+     * `timeoutMs` replaces the client timeout for this request only.
      * @internal
      */
-    async request(path, options = {}) {
+    async request(path, requestOptions = {}) {
+        const { timeoutMs, ...options } = requestOptions;
         const url = `${this.apiUrl}${path}`;
         // For FormData bodies, fetch sets multipart/form-data with the boundary itself.
         const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
@@ -125,7 +127,7 @@ class KanzenClient {
             bodyLength: isFormData ? "multipart" : options.body ? String(options.body).length : 0,
         });
         this.log("trace", `Request body payload`, { body: options.body });
-        const response = await this.fetchWithTimeout(url, { ...options, headers }, `${method} ${path}`);
+        const response = await this.fetchWithTimeout(url, { ...options, headers }, `${method} ${path}`, timeoutMs);
         this.log("info", `Response status: ${response.status}`);
         if (!response.ok) {
             const errorText = await response.text().catch(() => "Unknown error");
@@ -268,25 +270,34 @@ class KanzenClient {
         return (0, sepa_mandates_js_1.removeSepaMandateCoveredAccount)(this, mandateId, accountId);
     }
     /**
-     * Upload one or more files to the document folder of an account (client, group or site),
-     * or to its subfolder `options.folder` (created on first use).
-     * Kanzen refuses (422) a file type outside its list, more than 10 files, or a file over 20 MB.
+     * Upload one or more files to the API key's area of an account
+     * (`account_<id>/Applications/<tenant>/<key folder>/`), or to `options.folder`, a path inside
+     * that area created on first use. Needs the `account-document.manage` permission.
+     * `options.timeoutMs` / `options.signal` apply to this upload only.
      */
     async uploadAccountDocument(accountId, files, options) {
         return (0, account_documents_js_1.uploadAccountDocument)(this, accountId, files, options);
     }
     /**
-     * List the files of the document folder of an account, newest first,
-     * or only those of its subfolder `options.folder`
+     * One page (`page`, `limit`: 50 by default, at most 100) of the files of the API key's area of
+     * an account, newest first, or of `options.folder` inside it. `listAllAccountDocuments` reads
+     * every page.
      */
     async listAccountDocuments(accountId, options) {
         return (0, account_documents_js_1.listAccountDocuments)(this, accountId, options);
     }
     /**
-     * Get a short-lived (10 minutes) download link of a document of an account
+     * Every file of the API key's area of an account (or of `options.folder` inside it),
+     * newest first, all pages read
      */
-    async getDocumentUrl(documentId) {
-        return (0, account_documents_js_1.getDocumentUrl)(this, documentId);
+    async listAllAccountDocuments(accountId, options) {
+        return (0, account_documents_js_1.listAllAccountDocuments)(this, accountId, options);
+    }
+    /**
+     * Get a short-lived (10 minutes) download link of a document of the API key's area of an account
+     */
+    async getDocumentUrl(accountId, documentId) {
+        return (0, account_documents_js_1.getDocumentUrl)(this, accountId, documentId);
     }
     /**
      * Send one or more mandates to a contact for signature.

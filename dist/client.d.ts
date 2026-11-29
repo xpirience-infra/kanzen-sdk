@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { getBetterAuthProviderConfig, getNextAuthProviderConfig } from "./features/auth.js";
-import type { KanzenClientOptions, KanzenAccountPayload, KanzenAccountResponse, KanzenLockPayload, KanzenLockResponse, KanzenContactPayload, KanzenContactResponse, KanzenSepaMandate, KanzenCreateSepaMandatePayload, KanzenUpdateSepaMandatePayload, KanzenSepaSigningRequest, KanzenCreateSepaSigningRequestPayload, KanzenListSepaSigningRequestsFilter, KanzenSignedUrl, KanzenUploadFile, KanzenUploadAccountDocumentOptions, KanzenListAccountDocumentsOptions, KanzenAccountDocument, KanzenDocumentUrl, KanzenPaymentMethod, KanzenProjectStatus, KanzenProjectInvoicingType, KanzenProject, KanzenCreateProjectPayload, KanzenUpdateProjectPayload } from "./types.js";
+import type { KanzenClientOptions, KanzenAccountPayload, KanzenAccountResponse, KanzenLockPayload, KanzenLockResponse, KanzenContactPayload, KanzenContactResponse, KanzenSepaMandate, KanzenCreateSepaMandatePayload, KanzenUpdateSepaMandatePayload, KanzenSepaSigningRequest, KanzenCreateSepaSigningRequestPayload, KanzenListSepaSigningRequestsFilter, KanzenSignedUrl, KanzenUploadFile, KanzenUploadAccountDocumentOptions, KanzenListAccountDocumentsOptions, KanzenListAllAccountDocumentsOptions, KanzenAccountDocumentsPage, KanzenAccountDocument, KanzenDocumentUrl, KanzenPaymentMethod, KanzenProjectStatus, KanzenProjectInvoicingType, KanzenProject, KanzenCreateProjectPayload, KanzenUpdateProjectPayload } from "./types.js";
 export { getBetterAuthProviderConfig, getNextAuthProviderConfig };
 export declare class KanzenClient {
     private apiUrl;
@@ -35,12 +35,15 @@ export declare class KanzenClient {
      * signal if any. A timeout or a network failure throws a KanzenApiError.
      * @internal
      */
-    fetchWithTimeout(url: string, init: RequestInit, label: string): Promise<Response>;
+    fetchWithTimeout(url: string, init: RequestInit, label: string, timeoutMsOverride?: number): Promise<Response>;
     /**
-     * Helper to make authenticated HTTP requests to Kanzen API
+     * Helper to make authenticated HTTP requests to Kanzen API.
+     * `timeoutMs` replaces the client timeout for this request only.
      * @internal
      */
-    request<T>(path: string, options?: RequestInit): Promise<T>;
+    request<T>(path: string, requestOptions?: RequestInit & {
+        timeoutMs?: number;
+    }): Promise<T>;
     /**
      * Create a single Account (Client, Group, or Site) in Kanzen
      */
@@ -124,20 +127,27 @@ export declare class KanzenClient {
      */
     removeSepaMandateCoveredAccount(mandateId: string, accountId: string): Promise<KanzenSepaMandate>;
     /**
-     * Upload one or more files to the document folder of an account (client, group or site),
-     * or to its subfolder `options.folder` (created on first use).
-     * Kanzen refuses (422) a file type outside its list, more than 10 files, or a file over 20 MB.
+     * Upload one or more files to the API key's area of an account
+     * (`account_<id>/Applications/<tenant>/<key folder>/`), or to `options.folder`, a path inside
+     * that area created on first use. Needs the `account-document.manage` permission.
+     * `options.timeoutMs` / `options.signal` apply to this upload only.
      */
     uploadAccountDocument(accountId: string, files: KanzenUploadFile | KanzenUploadFile[], options?: KanzenUploadAccountDocumentOptions): Promise<KanzenAccountDocument[]>;
     /**
-     * List the files of the document folder of an account, newest first,
-     * or only those of its subfolder `options.folder`
+     * One page (`page`, `limit`: 50 by default, at most 100) of the files of the API key's area of
+     * an account, newest first, or of `options.folder` inside it. `listAllAccountDocuments` reads
+     * every page.
      */
-    listAccountDocuments(accountId: string, options?: KanzenListAccountDocumentsOptions): Promise<KanzenAccountDocument[]>;
+    listAccountDocuments(accountId: string, options?: KanzenListAccountDocumentsOptions): Promise<KanzenAccountDocumentsPage>;
     /**
-     * Get a short-lived (10 minutes) download link of a document of an account
+     * Every file of the API key's area of an account (or of `options.folder` inside it),
+     * newest first, all pages read
      */
-    getDocumentUrl(documentId: string): Promise<KanzenDocumentUrl>;
+    listAllAccountDocuments(accountId: string, options?: KanzenListAllAccountDocumentsOptions): Promise<KanzenAccountDocument[]>;
+    /**
+     * Get a short-lived (10 minutes) download link of a document of the API key's area of an account
+     */
+    getDocumentUrl(accountId: string, documentId: string): Promise<KanzenDocumentUrl>;
     /**
      * Send one or more mandates to a contact for signature.
      * The contact gets one e-mail link to a Kanzen-hosted signing page.

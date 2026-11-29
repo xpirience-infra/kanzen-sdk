@@ -379,16 +379,37 @@ export interface KanzenUploadFile {
 }
 
 export interface KanzenUploadAccountDocumentOptions {
-  /** A subfolder of the account folder, created on first use (one level: no slash nor backslash) */
+  /**
+   * A folder inside the API key's area of the account, created on first use: a path relative to
+   * the area, 1 to 10 names separated by "/" (`"Portail RFA"`, `"2026/CR"`). No leading "/", no
+   * backslash, no "." or ".." name, no control character: Kanzen refuses those with a 422.
+   */
+  folder?: string
+  /** Timeout of this upload only, in ms (the client `timeoutMs` by default) */
+  timeoutMs?: number
+  /** Aborts the upload; the error thrown is the one of the signal, not a KanzenApiError */
+  signal?: AbortSignal
+}
+
+export interface KanzenListAllAccountDocumentsOptions {
+  /** Only the files of this folder of the API key's area (same path rules as the upload) */
   folder?: string
 }
 
-export interface KanzenListAccountDocumentsOptions {
-  /** Only the files of this subfolder of the account folder */
-  folder?: string
+export interface KanzenListAccountDocumentsOptions extends KanzenListAllAccountDocumentsOptions {
+  /** From 1 (1 by default) */
+  page?: number
+  /** Files per page: 50 by default, at most 100 */
+  limit?: number
 }
 
-/** A file of the document folder (GED) of an account */
+/** One page of documents, newest first */
+export interface KanzenAccountDocumentsPage {
+  meta: { total: number; perPage: number; currentPage: number; lastPage: number }
+  data: KanzenAccountDocument[]
+}
+
+/** A file of the API key's area in the document folder (GED) of an account */
 export interface KanzenAccountDocument {
   id: string
   name: string
