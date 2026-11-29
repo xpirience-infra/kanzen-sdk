@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.4.0
+
+[compare changes](https://github.com/xpirience-infra/kanzen-sdk/compare/v2.3.0...v2.4.0)
+
+### 🚀 Enhancements
+
+- **account-documents:** Envoi, liste et lien signé des documents d'un compte ([#209](https://github.com/xpirience-infra/kanzen-sdk/pull/209), [#1](https://github.com/xpirience-infra/kanzen-sdk/pull/1))
+
+### ❤️ Contributors
+
+- Christophe Soula <christophe.soula@xpirience.ch>
+
 ## v2.3.0
 
 ### 🚀 Enhancements
