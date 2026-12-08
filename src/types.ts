@@ -45,6 +45,10 @@ export interface KanzenClientOptions {
 
   /** Called when the debtor signs a SEPA mandate on the Kanzen-hosted page (one call per mandate) */
   onSepaMandateSigned?: (data: KanzenSepaMandateSignedEventData) => Promise<void> | void
+  /** Called when a SEPA mandate is rejected (status `REJECTED`) */
+  onSepaMandateRejected?: (data: KanzenSepaMandateStatusEventData) => Promise<void> | void
+  /** Called when a signed SEPA mandate is revoked (status `REVOKED`) */
+  onSepaMandateRevoked?: (data: KanzenSepaMandateStatusEventData) => Promise<void> | void
 
   /**
    * Fallback called for unrecognised event types.
@@ -151,6 +155,20 @@ export interface KanzenSepaMandateSignedEventData {
   signedAt: string
 }
 
+/** `data` of `sepa_mandate.rejected` and `sepa_mandate.revoked`. Holds no bank details. */
+export interface KanzenSepaMandateStatusEventData {
+  /** Mandate id */
+  id: string
+  rum: string
+  debtorAccountId: string
+  coveredAccountIds: string[]
+  /** Null for a mandate rejected before it was signed */
+  signedAt: string | null
+  status: 'REJECTED' | 'REVOKED'
+  /** When the status changed (ISO 8601) */
+  changedAt: string
+}
+
 /** `data` of `account.deleted` and `contact.deleted`. */
 export interface KanzenDeletedEventData {
   id: string
@@ -188,6 +206,8 @@ export type KanzenWebhookPayload =
   | KanzenWebhookEnvelope<'contact.unlocked', KanzenLockEventData>
   | KanzenWebhookEnvelope<'contact.lock_extended', KanzenLockEventData>
   | KanzenWebhookEnvelope<'sepa_mandate.signed', KanzenSepaMandateSignedEventData>
+  | KanzenWebhookEnvelope<'sepa_mandate.rejected', KanzenSepaMandateStatusEventData>
+  | KanzenWebhookEnvelope<'sepa_mandate.revoked', KanzenSepaMandateStatusEventData>
 
 export interface KanzenLockPayload {
   entityType: string

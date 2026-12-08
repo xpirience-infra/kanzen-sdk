@@ -195,6 +195,8 @@ app.post('/webhooks/kanzen', (req, res) => {
 | `account.locked` / `account.unlocked` / `account.lock_extended` | `onAccountLocked` / `onAccountUnlocked` / `onAccountLockExtended` | `KanzenLockEventData` |
 | `contact.locked` / `contact.unlocked` / `contact.lock_extended` | `onContactLocked` / `onContactUnlocked` / `onContactLockExtended` | `KanzenLockEventData` |
 | `sepa_mandate.signed` | `onSepaMandateSigned` | `KanzenSepaMandateSignedEventData` |
+| `sepa_mandate.rejected` | `onSepaMandateRejected` | `KanzenSepaMandateStatusEventData` |
+| `sepa_mandate.revoked` | `onSepaMandateRevoked` | `KanzenSepaMandateStatusEventData` |
 | *(any other)* | `onUnknownEvent` | `unknown` |
 
 Every event arrives in the envelope `KanzenWebhookEnvelope`: `{ event, timestamp, updatedAt, tenantId, actorId, data }`. `actorId` is the Kanzen user who made the change, or `null`. The `data` of create and update events holds only the fields listed in `KanzenAccountEventData` and `KanzenContactEventData` (not the full API response); `originId` is included. Contacts can be created and updated with `originId` too (`KanzenContactPayload.originId`).
@@ -356,6 +358,7 @@ The debtor can sign mandates online instead of uploading a signed copy:
 2. Create one signing request per signer, with all the mandates that signer signs.
 3. Kanzen marks the mandates `SENT` and e-mails the contact one link.
 4. The contact signs on a page hosted by Kanzen. The mandates become `SIGNED`, the request becomes `COMPLETED`, and Kanzen sends the `sepa_mandate.signed` webhook for each mandate.
+5. Later, a mandate set to `REJECTED` or `REVOKED` sends `sepa_mandate.rejected` or `sepa_mandate.revoked`. When the webhook subscription ignores the user of your API key, the changes you make yourself are not sent back to you.
 
 The link is sent only by e-mail. The API never returns it.
 
@@ -558,6 +561,7 @@ if (!isValid) {
 | `KanzenDeletedEventData` | `data` of `account.deleted` / `contact.deleted` |
 | `KanzenLockEventData` | `data` of lock events |
 | `KanzenSepaMandateSignedEventData` | `data` of `sepa_mandate.signed` (`id`, `rum`, `debtorAccountId`, `coveredAccountIds`, `signedAt`) |
+| `KanzenSepaMandateStatusEventData` | `data` of `sepa_mandate.rejected` and `sepa_mandate.revoked` (`id`, `rum`, `debtorAccountId`, `coveredAccountIds`, `signedAt`, `status`, `changedAt`) |
 | `KanzenAccountResponse` | Account data shape from the REST API |
 | `KanzenAccountPayload` | Payload for creating/updating an account |
 | `KanzenContactResponse` | Contact data shape from the REST API |
