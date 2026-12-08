@@ -33,6 +33,10 @@ export interface KanzenClientOptions {
     onContactLockExtended?: (data: KanzenLockEventData) => Promise<void> | void;
     /** Called when the debtor signs a SEPA mandate on the Kanzen-hosted page (one call per mandate) */
     onSepaMandateSigned?: (data: KanzenSepaMandateSignedEventData) => Promise<void> | void;
+    /** Called when a SEPA mandate is rejected (status `REJECTED`) */
+    onSepaMandateRejected?: (data: KanzenSepaMandateStatusEventData) => Promise<void> | void;
+    /** Called when a signed SEPA mandate is revoked (status `REVOKED`) */
+    onSepaMandateRevoked?: (data: KanzenSepaMandateStatusEventData) => Promise<void> | void;
     /**
      * Fallback called for unrecognised event types.
      * Useful for forward-compatibility with new Kanzen events.
@@ -129,6 +133,19 @@ export interface KanzenSepaMandateSignedEventData {
     coveredAccountIds: string[];
     signedAt: string;
 }
+/** `data` of `sepa_mandate.rejected` and `sepa_mandate.revoked`. Holds no bank details. */
+export interface KanzenSepaMandateStatusEventData {
+    /** Mandate id */
+    id: string;
+    rum: string;
+    debtorAccountId: string;
+    coveredAccountIds: string[];
+    /** Null for a mandate rejected before it was signed */
+    signedAt: string | null;
+    status: 'REJECTED' | 'REVOKED';
+    /** When the status changed (ISO 8601) */
+    changedAt: string;
+}
 /** `data` of `account.deleted` and `contact.deleted`. */
 export interface KanzenDeletedEventData {
     id: string;
@@ -145,7 +162,7 @@ export type KanzenContactWebhookPayload = KanzenWebhookEnvelope<'contact.created
  *   // payload.data is KanzenAccountEventData
  * }
  */
-export type KanzenWebhookPayload = KanzenWebhookEnvelope<'account.created', KanzenAccountEventData> | KanzenWebhookEnvelope<'account.updated', KanzenAccountEventData> | KanzenWebhookEnvelope<'account.deleted', KanzenDeletedEventData> | KanzenWebhookEnvelope<'account.locked', KanzenLockEventData> | KanzenWebhookEnvelope<'account.unlocked', KanzenLockEventData> | KanzenWebhookEnvelope<'account.lock_extended', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.created', KanzenContactEventData> | KanzenWebhookEnvelope<'contact.updated', KanzenContactEventData> | KanzenWebhookEnvelope<'contact.deleted', KanzenDeletedEventData> | KanzenWebhookEnvelope<'contact.locked', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.unlocked', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.lock_extended', KanzenLockEventData> | KanzenWebhookEnvelope<'sepa_mandate.signed', KanzenSepaMandateSignedEventData>;
+export type KanzenWebhookPayload = KanzenWebhookEnvelope<'account.created', KanzenAccountEventData> | KanzenWebhookEnvelope<'account.updated', KanzenAccountEventData> | KanzenWebhookEnvelope<'account.deleted', KanzenDeletedEventData> | KanzenWebhookEnvelope<'account.locked', KanzenLockEventData> | KanzenWebhookEnvelope<'account.unlocked', KanzenLockEventData> | KanzenWebhookEnvelope<'account.lock_extended', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.created', KanzenContactEventData> | KanzenWebhookEnvelope<'contact.updated', KanzenContactEventData> | KanzenWebhookEnvelope<'contact.deleted', KanzenDeletedEventData> | KanzenWebhookEnvelope<'contact.locked', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.unlocked', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.lock_extended', KanzenLockEventData> | KanzenWebhookEnvelope<'sepa_mandate.signed', KanzenSepaMandateSignedEventData> | KanzenWebhookEnvelope<'sepa_mandate.rejected', KanzenSepaMandateStatusEventData> | KanzenWebhookEnvelope<'sepa_mandate.revoked', KanzenSepaMandateStatusEventData>;
 export interface KanzenLockPayload {
     entityType: string;
     entityId: string | number;
