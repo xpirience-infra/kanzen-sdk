@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.5.0
+
+[compare changes](https://github.com/xpirience-infra/kanzen-sdk/compare/v2.4.0...v2.5.0)
+
+### 🚀 Enhancements
+
+- **webhooks:** `sepa_signing_request.delegated` event (`onSepaSigningRequestDelegated`, `KanzenSepaSigningRequestDelegatedEventData`)
+- **sepa:** `DELEGATED` signing request status, and `delegatedFromRequestId`, `delegatedToRequestId`, `delegatedAt` on `KanzenSepaSigningRequest`
+
 ## v2.4.0
 
 [compare changes](https://github.com/xpirience-infra/kanzen-sdk/compare/v2.3.0...v2.4.0)
