@@ -74,6 +74,7 @@ interface KanzenClientOptions {
   onContactUpdated?: (data: KanzenContactEventData) => Promise<void> | void
   onContactDeleted?: (data: KanzenDeletedEventData) => Promise<void> | void
   onSepaMandateSigned?: (data: KanzenSepaMandateSignedEventData) => Promise<void> | void
+  onSepaSigningRequestDelegated?: (data: KanzenSepaSigningRequestDelegatedEventData) => Promise<void> | void
 
   /**
    * Fallback for unrecognised event types.
@@ -195,6 +196,7 @@ app.post('/webhooks/kanzen', (req, res) => {
 | `account.locked` / `account.unlocked` / `account.lock_extended` | `onAccountLocked` / `onAccountUnlocked` / `onAccountLockExtended` | `KanzenLockEventData` |
 | `contact.locked` / `contact.unlocked` / `contact.lock_extended` | `onContactLocked` / `onContactUnlocked` / `onContactLockExtended` | `KanzenLockEventData` |
 | `sepa_mandate.signed` | `onSepaMandateSigned` | `KanzenSepaMandateSignedEventData` |
+| `sepa_signing_request.delegated` | `onSepaSigningRequestDelegated` | `KanzenSepaSigningRequestDelegatedEventData` |
 | *(any other)* | `onUnknownEvent` | `unknown` |
 
 Every event arrives in the envelope `KanzenWebhookEnvelope`: `{ event, timestamp, updatedAt, tenantId, actorId, data }`. `actorId` is the Kanzen user who made the change, or `null`. The `data` of create and update events holds only the fields listed in `KanzenAccountEventData` and `KanzenContactEventData` (not the full API response); `originId` is included. Contacts can be created and updated with `originId` too (`KanzenContactPayload.originId`).
@@ -370,7 +372,7 @@ const request = await kanzen.createSepaSigningRequest({
 const requests = await kanzen.listSepaSigningRequests({ accountId: account.id })
 const forMandate = await kanzen.listSepaSigningRequests({ mandateId: mandateA.id })
 
-// Filter by status ('OPEN' | 'COMPLETED' | 'EXPIRED' | 'CANCELLED')
+// Filter by status ('OPEN' | 'COMPLETED' | 'EXPIRED' | 'CANCELLED' | 'DELEGATED')
 const open = await kanzen.listSepaSigningRequests({ accountId: account.id, status: 'OPEN' })
 
 // Send a new link (the previous link stops working, the expiry is reset)
@@ -380,7 +382,7 @@ await kanzen.resendSepaSigningRequest(request.id)
 await kanzen.cancelSepaSigningRequest(request.id)
 ```
 
-Request statuses: `OPEN`, `COMPLETED`, `EXPIRED`, `CANCELLED`.
+Request statuses: `OPEN`, `COMPLETED`, `EXPIRED`, `CANCELLED`, `DELEGATED`. A contact can hand a request over to another contact: the old request becomes `DELEGATED` (`delegatedToRequestId`, `delegatedAt`), the new one is `OPEN` (`delegatedFromRequestId`), and Kanzen sends the `sepa_signing_request.delegated` webhook.
 
 Errors, in the body of a `Kanzen API Error (422)`:
 
@@ -558,6 +560,7 @@ if (!isValid) {
 | `KanzenDeletedEventData` | `data` of `account.deleted` / `contact.deleted` |
 | `KanzenLockEventData` | `data` of lock events |
 | `KanzenSepaMandateSignedEventData` | `data` of `sepa_mandate.signed` (`id`, `rum`, `debtorAccountId`, `coveredAccountIds`, `signedAt`) |
+| `KanzenSepaSigningRequestDelegatedEventData` | `data` of `sepa_signing_request.delegated` (`fromRequestId`, `toRequestId`, `fromContactId`, `toContactId`, `mandateIds`, `delegatedAt`) |
 | `KanzenAccountResponse` | Account data shape from the REST API |
 | `KanzenAccountPayload` | Payload for creating/updating an account |
 | `KanzenContactResponse` | Contact data shape from the REST API |
@@ -571,8 +574,8 @@ if (!isValid) {
 | `KanzenSepaMandateScheme` | `'B2B' \| 'CORE'` |
 | `KanzenCreateSepaMandatePayload` | Payload for creating a SEPA mandate |
 | `KanzenUpdateSepaMandatePayload` | Payload for updating a SEPA mandate (`status`: `'SENT' \| 'REJECTED' \| 'REVOKED'`) |
-| `KanzenSepaSigningRequest` | SEPA signing request (`id`, `contactId`, `mandateIds`, `status`, `expiresAt`, `sentAt`, `completedAt`) |
-| `KanzenSepaSigningRequestStatus` | `'OPEN' \| 'COMPLETED' \| 'EXPIRED' \| 'CANCELLED'` |
+| `KanzenSepaSigningRequest` | SEPA signing request (`id`, `contactId`, `mandateIds`, `status`, `expiresAt`, `sentAt`, `completedAt`, `delegatedFromRequestId`, `delegatedToRequestId`, `delegatedAt`) |
+| `KanzenSepaSigningRequestStatus` | `'OPEN' \| 'COMPLETED' \| 'EXPIRED' \| 'CANCELLED' \| 'DELEGATED'` |
 | `KanzenCreateSepaSigningRequestPayload` | `{ contactId, mandateIds }` |
 | `KanzenListSepaSigningRequestsFilter` | `{ accountId?, mandateId?, status? }` |
 | `KanzenSignedUrl` | `{ url }` short-lived download URL |

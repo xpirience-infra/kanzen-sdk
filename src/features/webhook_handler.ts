@@ -215,6 +215,12 @@ export async function handleIncomingWebhook(
         }
         break
 
+      case 'sepa_signing_request.delegated':
+        if (options.onSepaSigningRequestDelegated) {
+          await options.onSepaSigningRequestDelegated(payload.data)
+        }
+        break
+
       default: {
         const unknownEvent = (payload as any).event as string
         client.log('info', `[webhook] Unknown event type: ${unknownEvent}`)
@@ -354,6 +360,9 @@ export async function handleIncomingWebhookRaw(
         break
       case 'sepa_mandate.signed':
         if (options.onSepaMandateSigned) await options.onSepaMandateSigned(payload.data)
+        break
+      case 'sepa_signing_request.delegated':
+        if (options.onSepaSigningRequestDelegated) await options.onSepaSigningRequestDelegated(payload.data)
         break
       default: {
         const unknownEvent = (payload as any).event as string

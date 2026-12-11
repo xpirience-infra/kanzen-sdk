@@ -33,6 +33,8 @@ export interface KanzenClientOptions {
     onContactLockExtended?: (data: KanzenLockEventData) => Promise<void> | void;
     /** Called when the debtor signs a SEPA mandate on the Kanzen-hosted page (one call per mandate) */
     onSepaMandateSigned?: (data: KanzenSepaMandateSignedEventData) => Promise<void> | void;
+    /** Called when a contact hands a SEPA signing request over to another contact */
+    onSepaSigningRequestDelegated?: (data: KanzenSepaSigningRequestDelegatedEventData) => Promise<void> | void;
     /**
      * Fallback called for unrecognised event types.
      * Useful for forward-compatibility with new Kanzen events.
@@ -129,6 +131,15 @@ export interface KanzenSepaMandateSignedEventData {
     coveredAccountIds: string[];
     signedAt: string;
 }
+/** `data` of `sepa_signing_request.delegated`. The old request becomes `DELEGATED`, the new one is `OPEN`. */
+export interface KanzenSepaSigningRequestDelegatedEventData {
+    fromRequestId: string;
+    toRequestId: string;
+    fromContactId: string;
+    toContactId: string;
+    mandateIds: string[];
+    delegatedAt: string;
+}
 /** `data` of `account.deleted` and `contact.deleted`. */
 export interface KanzenDeletedEventData {
     id: string;
@@ -145,7 +156,7 @@ export type KanzenContactWebhookPayload = KanzenWebhookEnvelope<'contact.created
  *   // payload.data is KanzenAccountEventData
  * }
  */
-export type KanzenWebhookPayload = KanzenWebhookEnvelope<'account.created', KanzenAccountEventData> | KanzenWebhookEnvelope<'account.updated', KanzenAccountEventData> | KanzenWebhookEnvelope<'account.deleted', KanzenDeletedEventData> | KanzenWebhookEnvelope<'account.locked', KanzenLockEventData> | KanzenWebhookEnvelope<'account.unlocked', KanzenLockEventData> | KanzenWebhookEnvelope<'account.lock_extended', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.created', KanzenContactEventData> | KanzenWebhookEnvelope<'contact.updated', KanzenContactEventData> | KanzenWebhookEnvelope<'contact.deleted', KanzenDeletedEventData> | KanzenWebhookEnvelope<'contact.locked', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.unlocked', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.lock_extended', KanzenLockEventData> | KanzenWebhookEnvelope<'sepa_mandate.signed', KanzenSepaMandateSignedEventData>;
+export type KanzenWebhookPayload = KanzenWebhookEnvelope<'account.created', KanzenAccountEventData> | KanzenWebhookEnvelope<'account.updated', KanzenAccountEventData> | KanzenWebhookEnvelope<'account.deleted', KanzenDeletedEventData> | KanzenWebhookEnvelope<'account.locked', KanzenLockEventData> | KanzenWebhookEnvelope<'account.unlocked', KanzenLockEventData> | KanzenWebhookEnvelope<'account.lock_extended', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.created', KanzenContactEventData> | KanzenWebhookEnvelope<'contact.updated', KanzenContactEventData> | KanzenWebhookEnvelope<'contact.deleted', KanzenDeletedEventData> | KanzenWebhookEnvelope<'contact.locked', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.unlocked', KanzenLockEventData> | KanzenWebhookEnvelope<'contact.lock_extended', KanzenLockEventData> | KanzenWebhookEnvelope<'sepa_mandate.signed', KanzenSepaMandateSignedEventData> | KanzenWebhookEnvelope<'sepa_signing_request.delegated', KanzenSepaSigningRequestDelegatedEventData>;
 export interface KanzenLockPayload {
     entityType: string;
     entityId: string | number;
@@ -279,7 +290,7 @@ export interface KanzenUpdateSepaMandatePayload {
     externalActor?: string;
     label?: string | null;
 }
-export type KanzenSepaSigningRequestStatus = 'OPEN' | 'COMPLETED' | 'EXPIRED' | 'CANCELLED';
+export type KanzenSepaSigningRequestStatus = 'OPEN' | 'COMPLETED' | 'EXPIRED' | 'CANCELLED' | 'DELEGATED';
 /**
  * A request sent to a contact to sign one or more mandates on a Kanzen-hosted page.
  * The signing link is sent only by e-mail and never returned by the API.
@@ -292,6 +303,11 @@ export interface KanzenSepaSigningRequest {
     expiresAt: string;
     sentAt: string | null;
     completedAt: string | null;
+    /** Request this one was handed over from, or null */
+    delegatedFromRequestId: string | null;
+    /** Request this one was handed over to (status `DELEGATED`), or null */
+    delegatedToRequestId: string | null;
+    delegatedAt: string | null;
 }
 export interface KanzenCreateSepaSigningRequestPayload {
     /** Contact who signs; must be attached to each mandate's debtor account */
